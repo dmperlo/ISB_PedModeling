@@ -1,0 +1,167 @@
+{
+  "schemaVersion": "1.0",
+  "description": "60m×56m building with 20m courtyard. Exterior classrooms use 6m depth (120–132 m²), similar scale to courtyard-facing modules (80 m² bays and 160 m² east/west bars). Uniform 4m circulation band; shared walls; courtyard-facing portals open to the corridor; corner exterior portals sit on annulus-facing wall segments.",
+  "units": {
+    "length": "meters",
+    "angle": "degrees"
+  },
+  "building": {
+    "name": "Example Courtyard School",
+    "footprint": "rectangular_annulus",
+    "outerSize_m": [60, 56],
+    "courtyardSize_m": [20, 20],
+    "courtyardMinCorner_m": [20, 18]
+  },
+  "floors": [
+    {
+      "id": "L1",
+      "name": "First Floor",
+      "elevation_m": 0,
+      "rooms": [
+        {
+          "id": 1,
+          "name": "Room 101 — South exterior (west)",
+          "role": "classroom",
+          "placement": "exterior",
+          "boundary_m": [[0, 0], [20, 0], [20, 6], [0, 6], [0, 0]],
+          "portal_m": [13, 6]
+        },
+        {
+          "id": 2,
+          "name": "Room 102 — South exterior (center)",
+          "role": "classroom",
+          "placement": "exterior",
+          "boundary_m": [[20, 0], [40, 0], [40, 6], [20, 6], [20, 0]],
+          "portal_m": [30, 6]
+        },
+        {
+          "id": 3,
+          "name": "Room 103 — South exterior (east)",
+          "role": "classroom",
+          "placement": "exterior",
+          "boundary_m": [[40, 0], [60, 0], [60, 6], [40, 6], [40, 0]],
+          "portal_m": [47, 6]
+        },
+        {
+          "id": 4,
+          "name": "Room 104 — East exterior (south)",
+          "role": "classroom",
+          "placement": "exterior",
+          "boundary_m": [[54, 6], [60, 6], [60, 28], [54, 28], [54, 6]],
+          "portal_m": [54, 17]
+        },
+        {
+          "id": 5,
+          "name": "Room 105 — East exterior (north)",
+          "role": "classroom",
+          "placement": "exterior",
+          "boundary_m": [[54, 28], [60, 28], [60, 50], [54, 50], [54, 28]],
+          "portal_m": [54, 39]
+        },
+        {
+          "id": 6,
+          "name": "Room 106 — North exterior (west)",
+          "role": "classroom",
+          "placement": "exterior",
+          "boundary_m": [[0, 50], [20, 50], [20, 56], [0, 56], [0, 50]],
+          "portal_m": [13, 50]
+        },
+        {
+          "id": 7,
+          "name": "Room 107 — North exterior (east)",
+          "role": "classroom",
+          "placement": "exterior",
+          "boundary_m": [[40, 50], [60, 50], [60, 56], [40, 56], [40, 50]],
+          "portal_m": [47, 50]
+        },
+        {
+          "id": 8,
+          "name": "Room 108 — West exterior (south)",
+          "role": "classroom",
+          "placement": "exterior",
+          "boundary_m": [[0, 6], [6, 6], [6, 28], [0, 28], [0, 6]],
+          "portal_m": [6, 17]
+        },
+        {
+          "id": 9,
+          "name": "Room 109 — West exterior (north)",
+          "role": "classroom",
+          "placement": "exterior",
+          "boundary_m": [[0, 28], [6, 28], [6, 50], [0, 50], [0, 28]],
+          "portal_m": [6, 39]
+        },
+        {
+          "id": 10,
+          "name": "Room 110 — Courtyard ring (southwest)",
+          "role": "classroom",
+          "placement": "interior_courtyard",
+          "boundary_m": [[20, 10], [30, 10], [30, 18], [20, 18], [20, 10]],
+          "portal_m": [25, 10]
+        },
+        {
+          "id": 11,
+          "name": "Room 111 — Courtyard ring (southeast)",
+          "role": "classroom",
+          "placement": "interior_courtyard",
+          "boundary_m": [[30, 10], [40, 10], [40, 18], [30, 18], [30, 10]],
+          "portal_m": [35, 10]
+        },
+        {
+          "id": 12,
+          "name": "Room 112 — Courtyard ring (east)",
+          "role": "classroom",
+          "placement": "interior_courtyard",
+          "boundary_m": [[40, 18], [48, 18], [48, 38], [40, 38], [40, 18]],
+          "portal_m": [48, 28]
+        },
+        {
+          "id": 13,
+          "name": "Room 113 — Courtyard ring (northwest)",
+          "role": "classroom",
+          "placement": "interior_courtyard",
+          "boundary_m": [[20, 38], [30, 38], [30, 46], [20, 46], [20, 38]],
+          "portal_m": [25, 46]
+        },
+        {
+          "id": 14,
+          "name": "Room 114 — Courtyard ring (northeast)",
+          "role": "classroom",
+          "placement": "interior_courtyard",
+          "boundary_m": [[30, 38], [40, 38], [40, 46], [30, 46], [30, 38]],
+          "portal_m": [35, 46]
+        },
+        {
+          "id": 15,
+          "name": "Room 115 — Courtyard ring (west)",
+          "role": "classroom",
+          "placement": "interior_courtyard",
+          "boundary_m": [[12, 18], [20, 18], [20, 38], [12, 38], [12, 18]],
+          "portal_m": [12, 28]
+        }
+      ],
+      "circulation": {
+        "notes": "Uniform 4m band: inner ring outer faces at x=12,48 and y=10,46; exterior inner faces at x=6,54 and y=6,50 (plus north y=50). Walkable = outer shell minus courtyard minus rooms.",
+        "outerBoundary_m": [[0, 0], [60, 0], [60, 56], [0, 56], [0, 0]],
+        "courtyardBoundary_m": [[20, 18], [40, 18], [40, 38], [20, 38], [20, 18]],
+        "corridorNominalWidth_m": 4
+      }
+    }
+  ],
+  "roomIndex": {
+    "1": "South exterior west",
+    "2": "South exterior center",
+    "3": "South exterior east",
+    "4": "East exterior south bay",
+    "5": "East exterior north bay",
+    "6": "North exterior west bay",
+    "7": "North exterior east bay",
+    "8": "West exterior south bay",
+    "9": "West exterior north bay",
+    "10": "Courtyard ring southwest",
+    "11": "Courtyard ring southeast",
+    "12": "Courtyard ring east",
+    "13": "Courtyard ring northwest",
+    "14": "Courtyard ring northeast",
+    "15": "Courtyard ring west"
+  }
+}

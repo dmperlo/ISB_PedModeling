@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Student Movement Visualization - Example</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    /* Brand palette (dark mode): Black, PE Orange #FF530D, White; secondary for data viz */
+    :root {
+      --pe-black: #000000;
+      --pe-black-80: #333333;
+      --pe-orange: #ff530d;
+      --pe-white: #ffffff;
+      --pe-yellow: #ffc72c;
+      --pe-blue: #0033a0;
+      --pe-teal: #00857d;
+      --pe-purple: #7f2268;
+      --bg: #141414;
+      --panel: #222222;
+      --text: #f5f5f5;
+      --muted: #a8a8a8;
+      --corridor: #2a2a2a;
+      --font-franklin-header: "Franklin Gothic Medium", "Franklin Gothic Demi", "Franklin Gothic", "ITC Franklin Gothic", "Libre Franklin", sans-serif;
+      --font-franklin-book: "Franklin Gothic Book", "Franklin Gothic", "ITC Franklin Gothic", "Libre Franklin", "Arial Narrow", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-franklin-book);
+    }
+    .app-shell {
+      display: flex;
+      width: 100%;
+      min-height: 100vh;
+      align-items: stretch;
+    }
+    .side-nav {
+      flex: 0 0 min(480px, 96vw);
+      background: var(--panel);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      transition: flex-basis 0.22s ease, min-width 0.22s ease;
+      z-index: 2;
+    }
+    .app-shell.nav-collapsed .side-nav {
+      flex: 0 0 48px;
+      min-width: 48px;
+    }
+    .side-nav-collapse-btn {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.65rem 0.5rem;
+      background: rgba(0, 0, 0, 0.22);
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      cursor: pointer;
+      font-family: var(--font-franklin-book);
+      font-size: 1.08rem;
+    }
+    .side-nav-collapse-btn:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .side-nav-collapse-btn .chevron {
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+    .app-shell.nav-collapsed .side-nav-collapse-btn .chevron {
+      transform: rotate(180deg);
+    }
+    .app-shell.nav-collapsed .side-nav-collapse-btn .side-nav-btn-text {
+      display: none;
+    }
+    .side-nav-panel {
+      padding: 0.5rem 1rem 1.25rem;
+      overflow-y: auto;
+      flex: 1;
+      max-height: calc(100vh - 52px);
+      font-family: var(--font-franklin-book);
+    }
+    .app-shell.nav-collapsed .side-nav-panel {
+      display: none;
+    }
+    .side-nav-panel h2 {
+      font-size: 0.92rem;
+      font-weight: 600;
+      font-family: var(--font-franklin-book);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 1rem 0 0.45rem 0;
+    }
+    .side-nav-panel h2:first-child {
+      margin-top: 0.35rem;
+    }
+    .side-nav-panel .controls {
+      margin-top: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.5rem;
+    }
+    .side-nav-panel .controls label {
+      flex-wrap: wrap;
+      font-size: 1.02rem;
+      line-height: 1.4;
+    }
+    .side-nav-panel .controls input[type="range"] {
+      width: 11rem;
+      min-width: 11rem;
+      max-width: 11rem;
+      flex-shrink: 0;
+    }
+    .side-nav-panel label.slider-row {
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+    .side-nav-panel .controls input,
+    .side-nav-panel .controls select {
+      font-family: var(--font-franklin-book);
+      font-size: 1rem;
+    }
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem 1.25rem 1.5rem;
+    }
+    header { max-width: 920px; width: 100%; margin-bottom: 1rem; }
+    h1 {
+      font-family: var(--font-franklin-header);
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin: 0 0 0.35rem 0;
+      color: var(--pe-white);
+    }
+    p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.45; font-family: var(--font-franklin-book); }
+    .notice {
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.85rem;
+      background: rgba(255, 83, 13, 0.1);
+      border: 1px solid rgba(255, 83, 13, 0.35);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      color: rgba(255, 245, 240, 0.95);
+      max-width: 920px;
+    }
+    .controls {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .controls label { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+    .controls input[type="file"] { font-size: 0.8rem; max-width: 100%; }
+    .figure-wrap {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 1rem;
+      max-width: min(96vw, 920px);
+      width: 100%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      background: var(--corridor);
+      font-family: var(--font-franklin-book);
+    }
+    .room-label-word {
+      font-family: var(--font-franklin-book);
+      font-size: 0.82px;
+      font-weight: 600;
+      fill: var(--pe-white);
+      text-anchor: middle;
+      dominant-baseline: middle;
+      pointer-events: none;
+      text-shadow: 0 0 2px rgba(0, 0, 0, 0.85);
+    }
+    .room-label-num {
+      font-family: var(--font-franklin-book);
+      font-size: 1.18px;
+      font-weight: 700;
+      fill: var(--pe-white);
+      text-anchor: middle;
+      dominant-baseline: middle;
+      pointer-events: none;
+      text-shadow: 0 0 2px rgba(0, 0, 0, 0.85);
+    }
+    .mesh-tris { fill: rgba(0, 51, 160, 0.16); stroke: rgba(0, 133, 125, 0.28); stroke-width: 0.06; }
+    .mesh-edges { fill: none; stroke: rgba(0, 133, 125, 0.5); stroke-width: 0.1; stroke-linecap: round; }
+    .student-dot {
+      fill: var(--pe-orange);
+      stroke: rgba(0,0,0,0.5);
+      stroke-width: 0.12;
+      pointer-events: none;
+    }
+    .student-trail-seg {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+    .door-leaf {
+      fill: none;
+      stroke: var(--pe-white);
+      stroke-width: 0.14;
+      stroke-linecap: round;
+      pointer-events: none;
+    }
+    .door-swing-arc {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.55);
+      stroke-width: 0.1;
+      stroke-dasharray: 0.35 0.22;
+      pointer-events: none;
+    }
+    .door-jamb {
+      fill: none;
+      stroke: var(--pe-white);
+      stroke-width: 0.12;
+      pointer-events: none;
+    }
+    .heatmap-cell {
+      stroke: none;
+      pointer-events: none;
+    }
+    #animStatus { font-family: var(--font-franklin-book); font-size: 0.95rem; color: var(--muted); margin-top: 0.35rem; }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <aside class="side-nav" id="sideNav" aria-label="View controls">
+      <button
+        type="button"
+        class="side-nav-collapse-btn"
+        id="sideNavToggle"
+        aria-expanded="true"
+        aria-controls="sideNavPanel"
+        title="Collapse menu"
+      >
+        <span class="chevron" aria-hidden="true">◀</span>
+        <span class="side-nav-btn-text">Menu</span>
+      </button>
+      <div class="side-nav-panel" id="sideNavPanel">
+        <h2>Transitions</h2>
+        <div class="controls">
+          <label>Transition period
+            <select id="legSelect" title="Which class change to animate (CSV columns Transition k → Transition k+1)" style="max-width: 100%">
+              <option value="">— Select —</option>
+              <option value="1">1 → 2</option>
+              <option value="2">2 → 3</option>
+              <option value="3">3 → 4</option>
+              <option value="4">4 → 5</option>
+              <option value="5">5 → 6</option>
+              <option value="6">6 → 7</option>
+              <option value="7">7 → 8</option>
+            </select>
+          </label>
+          <label class="slider-row">Playback speed (m/s) <input type="range" id="speedSlider" min="0.1" max="10" step="0.05" value="5" title="Viewer playback speed; travel time scales inversely" /> <span id="speedLabel">5.00 m/s</span></label>
+          <label>Load transitions JSON <input type="file" id="transitionFile" accept=".json,application/json" /></label>
+        </div>
+        <h2>Circulation Grid</h2>
+        <div class="controls">
+          <label><input type="checkbox" id="showEdges" checked /> Show circulation grid</label>
+        </div>
+        <h2>Trails</h2>
+        <div class="controls">
+          <label><input type="checkbox" id="showTrail" checked /> Show path trail</label>
+          <label class="slider-row">Trail length (frames) <input type="range" id="trailFrames" min="1" max="10" step="1" value="5" title="How many previous frames the trail spans" /> <span id="trailFramesLabel">5</span></label>
+        </div>
+        <h2>Density</h2>
+        <div class="controls">
+          <label><input type="checkbox" id="showHeatmap" /> Show density heat map</label>
+          <label class="slider-row">Heat map cell (m) <input type="range" id="heatmapCell" min="0.75" max="3" step="0.25" value="1.5" title="Raster cell size for density field" /> <span id="heatmapCellLabel">1.5</span></label>
+        </div>
+      </div>
+    </aside>
+    <div class="main-area">
+  <header>
+    <h1 id="title">Student Movement Visualization - Example</h1>
+    <p id="animStatus" aria-live="polite"></p>
+  </header>
+  <div class="figure-wrap">
+    <svg id="plan" viewBox="-2 -2 64 60" preserveAspectRatio="xMidYMid meet" aria-label="School floor plan with walkable mesh">
+      <defs>
+        <pattern id="bggrid" width="5" height="5" patternUnits="userSpaceOnUse">
+          <path d="M 5 0 L 0 0 0 5" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="0.08"/>
+        </pattern>
+      </defs>
+      <rect id="plan-bg" x="-2" y="-2" width="68" height="64" fill="url(#bggrid)" />
+      <g id="layers">
+        <g id="base-layers"></g>
+        <g id="heatmap-layer"></g>
+        <g id="trail-layer"></g>
+        <g id="student-layer"></g>
+      </g>
+    </svg>
+  </div>
+    </div>
+  </div>
+
+  <script>
+    const LAYOUT_EMBEDDED = {"schemaVersion":"1.0","building":{"name":"Example Courtyard School","outerSize_m":[60,56]},"floors":[{"id":"L1","elevation_m":0,"rooms":[{"id":1,"placement":"exterior","boundary_m":[[0,0],[20,0],[20,6],[0,6],[0,0]],"portal_m":[13,6]},{"id":2,"placement":"exterior","boundary_m":[[20,0],[40,0],[40,6],[20,6],[20,0]],"portal_m":[30,6]},{"id":3,"placement":"exterior","boundary_m":[[40,0],[60,0],[60,6],[40,6],[40,0]],"portal_m":[47,6]},{"id":4,"placement":"exterior","boundary_m":[[54,6],[60,6],[60,28],[54,28],[54,6]],"portal_m":[54,17]},{"id":5,"placement":"exterior","boundary_m":[[54,28],[60,28],[60,50],[54,50],[54,28]],"portal_m":[54,39]},{"id":6,"placement":"exterior","boundary_m":[[0,50],[20,50],[20,56],[0,56],[0,50]],"portal_m":[13,50]},{"id":7,"placement":"exterior","boundary_m":[[40,50],[60,50],[60,56],[40,56],[40,50]],"portal_m":[47,50]},{"id":8,"placement":"exterior","boundary_m":[[0,6],[6,6],[6,28],[0,28],[0,6]],"portal_m":[6,17]},{"id":9,"placement":"exterior","boundary_m":[[0,28],[6,28],[6,50],[0,50],[0,28]],"portal_m":[6,39]},{"id":10,"placement":"interior_courtyard","boundary_m":[[20,10],[30,10],[30,18],[20,18],[20,10]],"portal_m":[25,10]},{"id":11,"placement":"interior_courtyard","boundary_m":[[30,10],[40,10],[40,18],[30,18],[30,10]],"portal_m":[35,10]},{"id":12,"placement":"interior_courtyard","boundary_m":[[40,18],[48,18],[48,38],[40,38],[40,18]],"portal_m":[48,28]},{"id":13,"placement":"interior_courtyard","boundary_m":[[20,38],[30,38],[30,46],[20,46],[20,38]],"portal_m":[25,46]},{"id":14,"placement":"interior_courtyard","boundary_m":[[30,38],[40,38],[40,46],[30,46],[30,38]],"portal_m":[35,46]},{"id":15,"placement":"interior_courtyard","boundary_m":[[12,18],[20,18],[20,38],[12,38],[12,18]],"portal_m":[12,28]}],"circulation":{"outerBoundary_m":[[0,0],[60,0],[60,56],[0,56],[0,0]],"courtyardBoundary_m":[[20,18],[40,18],[40,38],[20,38],[20,18]]}}]};
+    let layout = LAYOUT_EMBEDDED;
+    let planHeight = 56;
+    /** @type {object | null} */
+    let meshData = null;
+    /** @type {object | null} */
+    let transitionData = null;
+    /** @type {ReturnType<typeof setInterval> | null} */
+    let animTimer = null;
+
+    /** Per-student recent positions (building coords) for trail polylines. */
+    const trailHistory = new Map();
+    /** Last rendered transition state for redraw when trail toggles change. */
+    let lastAnimSnapshot = null;
+
+    /** Cached aggregated heatmap field (invalidated when transition or cell size changes). */
+    let heatmapFieldCache = {
+      key: "",
+      field: null,
+      nx: 0,
+      ny: 0,
+      cell: 0,
+      vmax: 1,
+    };
+
+    const STUDENT_RADIUS_M = 0.38;
+    /** Trail stroke = half of student dot diameter (2×radius). */
+    const TRAIL_STROKE_WIDTH_M = STUDENT_RADIUS_M;
+
+    /** Simulated time step between samples in JSON (seconds). */
+    function getSimSampleDtS() {
+      const dt = transitionData && transitionData.sampleInterval_s;
+      return typeof dt === "number" && dt > 0 ? dt : 1;
+    }
+
+    /** Speed (m/s) assumed when transition_positions.json was generated. */
+    function getDataSpeedMs() {
+      const v = transitionData && transitionData.speed_m_s;
+      return typeof v === "number" && v > 0 ? v : 0.5;
+    }
+
+    /** Viewer playback speed from slider (m/s). Each frame advances one simulated second. */
+    function getPlaybackSpeedMs() {
+      const el = document.getElementById("speedSlider");
+      if (!el) return 5;
+      const v = parseFloat(el.value);
+      return Number.isFinite(v) && v > 0 ? v : 5;
+    }
+
+    /**
+     * Real-time delay between frames so apparent motion matches v_playback m/s
+     * relative to data generated at v_data m/s: Δt_real = Δt_sim × (v_data / v_playback).
+     */
+    function getPlaybackMs() {
+      const vData = getDataSpeedMs();
+      const vPlay = getPlaybackSpeedMs();
+      const dtSim = getSimSampleDtS();
+      const ms = (1000 * dtSim * vData) / vPlay;
+      return Math.max(20, ms);
+    }
+
+    function updateSpeedLabel() {
+      const label = document.getElementById("speedLabel");
+      if (!label) return;
+      const v = getPlaybackSpeedMs();
+      label.textContent = `${v.toFixed(2)} m/s`;
+    }
+
+    function sy(y) {
+      return planHeight - y;
+    }
+
+    function pathFromBoundary(b) {
+      if (!b.length) return "";
+      const d = b.map((pt, i) => {
+        const x = pt[0];
+        const y = sy(pt[1]);
+        return (i === 0 ? "M " : " L ") + x + " " + y;
+      });
+      return d.join("") + " Z";
+    }
+
+    function centroid(b) {
+      let sx = 0, sy0 = 0;
+      const n = b.length - 1;
+      for (let i = 0; i < n; i++) {
+        sx += b[i][0];
+        sy0 += b[i][1];
+      }
+      return [sx / n, sy0 / n];
+    }
+
+    /**
+     * Ray-cast point-in-polygon (building XY). Ring may repeat first vertex at end.
+     */
+    function pointInPolygon(px, py, ring) {
+      if (!ring || ring.length < 3) return false;
+      const n = ring.length;
+      const closedDup =
+        n > 1 && ring[0][0] === ring[n - 1][0] && ring[0][1] === ring[n - 1][1];
+      const nv = closedDup ? n - 1 : n;
+      if (nv < 3) return false;
+      let inside = false;
+      for (let i = 0, j = nv - 1; i < nv; j = i++) {
+        const xi = ring[i][0],
+          yi = ring[i][1];
+        const xj = ring[j][0],
+          yj = ring[j][1];
+        const intersect =
+          (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-30) + xi;
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    /** Door opening width on plan (m). */
+    const DOOR_WIDTH_M = 1.8;
+    /** Leaf angle from closed (along wall) toward room interior (degrees). */
+    const DOOR_OPEN_DEG = 72;
+
+    /**
+     * Closest point on room boundary polyline to portal; includes edge tangent.
+     * @returns {{ ax: number, ay: number, bx: number, by: number, qx: number, qy: number, tx: number, ty: number }}
+     */
+    function closestPointOnRoomBoundary(px, py, boundary_m) {
+      let bestD = Infinity;
+      let best = null;
+      const n = boundary_m.length - 1;
+      for (let i = 0; i < n; i++) {
+        const ax = boundary_m[i][0];
+        const ay = boundary_m[i][1];
+        const bx = boundary_m[i + 1][0];
+        const by = boundary_m[i + 1][1];
+        const abx = bx - ax;
+        const aby = by - ay;
+        const ab2 = abx * abx + aby * aby;
+        let t = ab2 > 1e-20 ? ((px - ax) * abx + (py - ay) * aby) / ab2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        const qx = ax + t * abx;
+        const qy = ay + t * aby;
+        const dx = px - qx;
+        const dy = py - qy;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d < bestD) {
+          bestD = d;
+          const el = Math.sqrt(ab2);
+          const tx = el > 1e-12 ? abx / el : 1;
+          const ty = el > 1e-12 ? aby / el : 0;
+          best = { ax, ay, bx, by, qx, qy, tx, ty };
+        }
+      }
+      return best;
+    }
+
+    /**
+     * Unit normal into the room interior (building XY), given directed wall edge and room centroid.
+     */
+    function inwardNormalFromEdge(ax, ay, bx, by, cx, cy) {
+      const ex = bx - ax;
+      const ey = by - ay;
+      const el = Math.hypot(ex, ey);
+      if (el < 1e-12) return { nx: 0, ny: 1 };
+      const tx = ex / el;
+      const ty = ey / el;
+      const n1x = -ty;
+      const n1y = tx;
+      const n2x = ty;
+      const n2y = -tx;
+      const mx = (ax + bx) * 0.5;
+      const my = (ay + by) * 0.5;
+      const vcx = cx - mx;
+      const vcy = cy - my;
+      const d1 = vcx * n1x + vcy * n1y;
+      const d2 = vcx * n2x + vcy * n2y;
+      if (d1 >= d2) return { nx: n1x, ny: n1y };
+      return { nx: n2x, ny: n2y };
+    }
+
+    /**
+     * Architectural door (plan): opening on wall, leaf opening into classroom, dashed swing arc.
+     */
+    function appendDoorPlan(g, room) {
+      const NS = "http://www.w3.org/2000/svg";
+      const [px, py] = room.portal_m;
+      const b = room.boundary_m;
+      if (!b || b.length < 2) return;
+
+      const hit = closestPointOnRoomBoundary(px, py, b);
+      if (!hit) return;
+
+      const [cx, cy] = centroid(b);
+      const { nx, ny } = inwardNormalFromEdge(hit.ax, hit.ay, hit.bx, hit.by, cx, cy);
+
+      let tx = hit.tx;
+      let ty = hit.ty;
+      if (tx * nx + ty * ny < 0) {
+        tx = -tx;
+        ty = -ty;
+      }
+
+      const W = DOOR_WIDTH_M;
+      const hx = hit.qx - (W * 0.5) * tx;
+      const hy = hit.qy - (W * 0.5) * ty;
+      const jx = hit.qx + (W * 0.5) * tx;
+      const jy = hit.qy + (W * 0.5) * ty;
+
+      const openRad = (DOOR_OPEN_DEG * Math.PI) / 180;
+      const c0 = Math.cos(openRad);
+      const s0 = Math.sin(openRad);
+      const tipx = hx + W * (c0 * tx + s0 * nx);
+      const tipy = hy + W * (c0 * ty + s0 * ny);
+
+      const jambLen = 0.22;
+      const j1x = hx - jambLen * nx;
+      const j1y = hy - jambLen * ny;
+      const j2x = jx - jambLen * nx;
+      const j2y = jy - jambLen * ny;
+
+      const jamb1 = document.createElementNS(NS, "line");
+      jamb1.setAttribute("x1", String(hx));
+      jamb1.setAttribute("y1", String(sy(hy)));
+      jamb1.setAttribute("x2", String(j1x));
+      jamb1.setAttribute("y2", String(sy(j1y)));
+      jamb1.setAttribute("class", "door-jamb");
+      g.appendChild(jamb1);
+
+      const jamb2 = document.createElementNS(NS, "line");
+      jamb2.setAttribute("x1", String(jx));
+      jamb2.setAttribute("y1", String(sy(jy)));
+      jamb2.setAttribute("x2", String(j2x));
+      jamb2.setAttribute("y2", String(sy(j2y)));
+      jamb2.setAttribute("class", "door-jamb");
+      g.appendChild(jamb2);
+
+      const thresh = document.createElementNS(NS, "line");
+      thresh.setAttribute("x1", String(hx));
+      thresh.setAttribute("y1", String(sy(hy)));
+      thresh.setAttribute("x2", String(jx));
+      thresh.setAttribute("y2", String(sy(jy)));
+      thresh.setAttribute("class", "door-jamb");
+      thresh.setAttribute("stroke-opacity", "0.85");
+      g.appendChild(thresh);
+
+      const leaf = document.createElementNS(NS, "line");
+      leaf.setAttribute("x1", String(hx));
+      leaf.setAttribute("y1", String(sy(hy)));
+      leaf.setAttribute("x2", String(tipx));
+      leaf.setAttribute("y2", String(sy(tipy)));
+      leaf.setAttribute("class", "door-leaf");
+      g.appendChild(leaf);
+
+      const a0 = Math.atan2(ty, tx);
+      const a1 = Math.atan2(tipy - hy, tipx - hx);
+      let sweep = a1 - a0;
+      while (sweep <= -Math.PI) sweep += 2 * Math.PI;
+      while (sweep > Math.PI) sweep -= 2 * Math.PI;
+      const steps = 14;
+      let arcD = "";
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const ang = a0 + sweep * u;
+        const ax = hx + W * Math.cos(ang);
+        const ay = hy + W * Math.sin(ang);
+        const xs = ax;
+        const ys = sy(ay);
+        arcD += (i === 0 ? "M " : " L ") + xs + " " + ys;
+      }
+      const arc = document.createElementNS(NS, "path");
+      arc.setAttribute("d", arcD);
+      arc.setAttribute("class", "door-swing-arc");
+      g.appendChild(arc);
+    }
+
+    /** Keep label stack at least this far from the portal (m), clear of door swing. */
+    const LABEL_MIN_FROM_PORTAL_M = 2.45;
+
+    /**
+     * Point inside the room, along the inward ray from the portal, away from door graphics.
+     */
+    function computeRoomLabelAnchor(room) {
+      const b = room.boundary_m;
+      const [px, py] = room.portal_m;
+      if (!b || b.length < 3) return { x: px, y: py };
+      const [cx, cy] = centroid(b);
+      let dx = cx - px;
+      let dy = cy - py;
+      let len = Math.hypot(dx, dy);
+      if (len < 1e-9) {
+        dx = 1;
+        dy = 0;
+        len = 1;
+      }
+      const ux = dx / len;
+      const uy = dy / len;
+      for (let s = LABEL_MIN_FROM_PORTAL_M; s < 120; s += 0.1) {
+        const ax = px + s * ux;
+        const ay = py + s * uy;
+        if (pointInPolygon(ax, ay, b)) return { x: ax, y: ay };
+      }
+      for (let t = 0.12; t <= 2; t += 0.06) {
+        const ax = cx + t * (cx - px);
+        const ay = cy + t * (cy - py);
+        if (
+          pointInPolygon(ax, ay, b) &&
+          Math.hypot(ax - px, ay - py) >= LABEL_MIN_FROM_PORTAL_M * 0.72
+        ) {
+          return { x: ax, y: ay };
+        }
+      }
+      return { x: cx, y: cy };
+    }
+
+    /**
+     * Two-line label: "Classroom" above room number; drawn after doors so text sits on top.
+     */
+    function appendRoomLabel(g, room) {
+      const NS = "http://www.w3.org/2000/svg";
+      const { x, y } = computeRoomLabelAnchor(room);
+      const numStr = String(100 + room.id);
+      const half = 0.52;
+      const t1 = document.createElementNS(NS, "text");
+      t1.setAttribute("x", String(x));
+      t1.setAttribute("y", String(sy(y + half)));
+      t1.setAttribute("class", "room-label-word");
+      t1.setAttribute("text-anchor", "middle");
+      t1.textContent = "Classroom";
+
+      const t2 = document.createElementNS(NS, "text");
+      t2.setAttribute("x", String(x));
+      t2.setAttribute("y", String(sy(y - half)));
+      t2.setAttribute("class", "room-label-num");
+      t2.setAttribute("text-anchor", "middle");
+      t2.textContent = numStr;
+
+      g.appendChild(t1);
+      g.appendChild(t2);
+    }
+
+    /** Omit mesh edges whose distance to any classroom wall segment is below this (meters). */
+    const ROOM_GRIDLINE_CLEARANCE_M = 1;
+
+    /**
+     * Open line segments along each room polygon (building coordinates, meters).
+     * @param {{ boundary_m: number[][] }[]} rooms
+     * @returns {[number, number][][]} pairs [p0,p1]
+     */
+    function collectRoomWallSegments(rooms) {
+      const out = [];
+      for (const room of rooms) {
+        const b = room.boundary_m;
+        if (!b || b.length < 2) continue;
+        for (let i = 0; i < b.length - 1; i++) {
+          out.push([b[i], b[i + 1]]);
+        }
+      }
+      return out;
+    }
+
+    function distPointSegment2D(px, py, ax, ay, bx, by) {
+      const abx = bx - ax;
+      const aby = by - ay;
+      const apx = px - ax;
+      const apy = py - ay;
+      const ab2 = abx * abx + aby * aby;
+      let t = ab2 > 1e-20 ? (apx * abx + apy * aby) / ab2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const qx = ax + t * abx;
+      const qy = ay + t * aby;
+      const dx = px - qx;
+      const dy = py - qy;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    /**
+     * Minimum distance from a mesh edge segment to any room wall (meters), by sampling.
+     */
+    function minDistMeshEdgeToRoomWalls(ax, ay, bx, by, roomSegments, samples) {
+      let minD = Infinity;
+      const n = Math.max(2, samples | 0);
+      for (let s = 0; s <= n; s++) {
+        const u = s / n;
+        const px = ax + u * (bx - ax);
+        const py = ay + u * (by - ay);
+        for (let ri = 0; ri < roomSegments.length; ri++) {
+          const seg = roomSegments[ri];
+          const p0 = seg[0];
+          const p1 = seg[1];
+          const d = distPointSegment2D(px, py, p0[0], p0[1], p1[0], p1[1]);
+          if (d < minD) minD = d;
+        }
+      }
+      return minD;
+    }
+
+    function meshPaths(vertices, faces, edges, roomSegments) {
+      let triD = "";
+      for (let fi = 0; fi < faces.length; fi++) {
+        const f = faces[fi];
+        const a = f[0], b = f[1], c = f[2];
+        const v0 = vertices[a], v1 = vertices[b], v2 = vertices[c];
+        triD += `M ${v0[0]} ${sy(v0[1])} L ${v1[0]} ${sy(v1[1])} L ${v2[0]} ${sy(v2[1])} Z `;
+      }
+      let edgeD = "";
+      const filterEdges = roomSegments && roomSegments.length > 0;
+      const sampleSteps = 10;
+      for (let ei = 0; ei < edges.length; ei++) {
+        const e = edges[ei];
+        const v0 = vertices[e[0]];
+        const v1 = vertices[e[1]];
+        const x0 = v0[0];
+        const y0 = v0[1];
+        const x1 = v1[0];
+        const y1 = v1[1];
+        if (filterEdges) {
+          const dMin = minDistMeshEdgeToRoomWalls(x0, y0, x1, y1, roomSegments, sampleSteps);
+          if (dMin < ROOM_GRIDLINE_CLEARANCE_M) continue;
+        }
+        edgeD += `M ${x0} ${sy(y0)} L ${x1} ${sy(y1)} `;
+      }
+      return { triD, edgeD };
+    }
+
+    function render() {
+      const bw = layout.building.outerSize_m[0];
+      const bh = layout.building.outerSize_m[1];
+      planHeight = bh;
+      const svg = document.getElementById("plan");
+      const pad = 4;
+      svg.setAttribute("viewBox", `${-2} ${-2} ${bw + pad} ${bh + pad}`);
+      const bg = document.getElementById("plan-bg");
+      if (bg) {
+        bg.setAttribute("width", bw + pad);
+        bg.setAttribute("height", bh + pad);
+      }
+
+      const floor = layout.floors[0];
+      const circ = floor.circulation;
+      const g = document.getElementById("base-layers");
+      g.innerHTML = "";
+
+      const outer = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      outer.setAttribute("d", pathFromBoundary(circ.outerBoundary_m));
+      outer.setAttribute("fill", "#1c1c1c");
+      outer.setAttribute("stroke", "#444444");
+      outer.setAttribute("stroke-width", "0.35");
+      g.appendChild(outer);
+
+      const court = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      court.setAttribute("d", pathFromBoundary(circ.courtyardBoundary_m));
+      court.setAttribute("fill", "#152a28");
+      court.setAttribute("stroke", "rgba(0, 133, 125, 0.55)");
+      court.setAttribute("stroke-width", "0.25");
+      g.appendChild(court);
+
+      const roomFill = "#2a4080";
+
+      for (const room of floor.rooms) {
+        const poly = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        poly.setAttribute("d", pathFromBoundary(room.boundary_m));
+        poly.setAttribute("fill", roomFill);
+        poly.setAttribute("stroke", "rgba(255,255,255,0.35)");
+        poly.setAttribute("stroke-width", "0.2");
+        g.appendChild(poly);
+      }
+
+      if (meshData && meshData.vertices && meshData.faces && meshData.graph && meshData.graph.edges) {
+        const verts = meshData.vertices;
+        const roomWallSegs = collectRoomWallSegments(floor.rooms);
+        const { triD, edgeD } = meshPaths(verts, meshData.faces, meshData.graph.edges, roomWallSegs);
+        const tris = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        tris.setAttribute("id", "mesh-tris-path");
+        tris.setAttribute("d", triD);
+        tris.setAttribute("class", "mesh-tris");
+        g.appendChild(tris);
+
+        const edg = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        edg.setAttribute("id", "mesh-edges-path");
+        edg.setAttribute("d", edgeD);
+        edg.setAttribute("class", "mesh-edges");
+        edg.style.display = document.getElementById("showEdges").checked ? "" : "none";
+        g.appendChild(edg);
+      }
+
+      for (const room of floor.rooms) {
+        appendDoorPlan(g, room);
+      }
+      for (const room of floor.rooms) {
+        appendRoomLabel(g, room);
+      }
+
+      document.getElementById("title").textContent = "Student Movement Visualization - Example";
+    }
+
+    /**
+     * Axis-aligned bounds of room boundary (meters).
+     */
+    function roomAxisBounds(boundary_m) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const pt of boundary_m) {
+        const x = pt[0], y = pt[1];
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+      return { minX, maxX, minY, maxY };
+    }
+
+    /**
+     * Boundary edge index whose segment matches door geometry hit (endpoints either order).
+     */
+    function edgeIndexMatchingHit(boundary_m, hit) {
+      const n = boundary_m.length - 1;
+      const tol = 1e-5;
+      for (let i = 0; i < n; i++) {
+        const ax = boundary_m[i][0],
+          ay = boundary_m[i][1];
+        const bx = boundary_m[i + 1][0],
+          by = boundary_m[i + 1][1];
+        const forward =
+          Math.abs(ax - hit.ax) < tol &&
+          Math.abs(ay - hit.ay) < tol &&
+          Math.abs(bx - hit.bx) < tol &&
+          Math.abs(by - hit.by) < tol;
+        const reverse =
+          Math.abs(ax - hit.bx) < tol &&
+          Math.abs(ay - hit.by) < tol &&
+          Math.abs(bx - hit.ax) < tol &&
+          Math.abs(by - hit.ay) < tol;
+        if (forward || reverse) return i;
+      }
+      return -1;
+    }
+
+    /**
+     * Wall segment opposite the portal wall: parallel edge farthest into the room from the door.
+     * @returns {object | null}
+     */
+    function oppositeWallSegment(room) {
+      const b = room.boundary_m;
+      const [px, py] = room.portal_m;
+      const [cx, cy] = centroid(b);
+      const hit = closestPointOnRoomBoundary(px, py, b);
+      if (!hit) return null;
+      const portalIx = edgeIndexMatchingHit(b, hit);
+      if (portalIx < 0) return null;
+
+      const n = b.length - 1;
+      const pex = hit.bx - hit.ax,
+        pey = hit.by - hit.ay;
+      const pel = Math.hypot(pex, pey);
+      if (pel < 1e-12) return null;
+      const ptx = pex / pel,
+        pty = pey / pel;
+      const nPortal = inwardNormalFromEdge(hit.ax, hit.ay, hit.bx, hit.by, cx, cy);
+
+      let best = null;
+      let bestProj = -Infinity;
+      for (let i = 0; i < n; i++) {
+        if (i === portalIx) continue;
+        const ax = b[i][0],
+          ay = b[i][1];
+        const bx = b[i + 1][0],
+          by = b[i + 1][1];
+        const ex = bx - ax,
+          ey = by - ay;
+        const el = Math.hypot(ex, ey);
+        if (el < 1e-12) continue;
+        const tx = ex / el,
+          ty = ey / el;
+        if (Math.abs(tx * ptx + ty * pty) < 0.85) continue;
+        const mx = (ax + bx) * 0.5,
+          my = (ay + by) * 0.5;
+        const proj =
+          (mx - hit.qx) * nPortal.nx + (my - hit.qy) * nPortal.ny;
+        if (proj > bestProj) {
+          bestProj = proj;
+          best = { ax, ay, bx, by, len: el };
+        }
+      }
+      return best;
+    }
+
+    /**
+     * Line of arrival spots along the wall opposite the portal, spaced ~one dot diameter apart (center-to-center).
+     */
+    function placeArrivalLineAlongOppositeWall(room, sids, spots) {
+      const seg = oppositeWallSegment(room);
+      if (!seg || !sids.length) return false;
+
+      const b = room.boundary_m;
+      const [cx, cy] = centroid(b);
+      const { nx, ny } = inwardNormalFromEdge(seg.ax, seg.ay, seg.bx, seg.by, cx, cy);
+      const ex = seg.bx - seg.ax,
+        ey = seg.by - seg.ay;
+      const el = seg.len;
+      const ux = ex / el,
+        uy = ey / el;
+
+      const wallInset = STUDENT_RADIUS_M + 0.18;
+      const Lc = Math.max(0, el - 2 * wallInset);
+      const n = sids.length;
+      const dotDiameter = 2 * STUDENT_RADIUS_M;
+      const idealStep = dotDiameter + dotDiameter;
+
+      let step = idealStep;
+      if (n > 1 && (n - 1) * step > Lc) step = Lc / (n - 1);
+
+      const span = n > 1 ? (n - 1) * step : 0;
+      const startAlong = wallInset + Math.max(0, (Lc - span) * 0.5);
+
+      for (let i = 0; i < n; i++) {
+        const along = startAlong + i * step;
+        const fx = seg.ax + ux * along;
+        const fy = seg.ay + uy * along;
+        const x_m = fx + nx * STUDENT_RADIUS_M;
+        const y_m = fy + ny * STUDENT_RADIUS_M;
+        spots.set(sids[i], { x_m, y_m });
+      }
+      return true;
+    }
+
+    function placeArrivalGridFallback(room, sids, spots) {
+      const pad = 0.55;
+      const minCenterDist = 0.82;
+      const { minX, maxX, minY, maxY } = roomAxisBounds(room.boundary_m);
+      const innerW = maxX - minX - 2 * pad;
+      const innerH = maxY - minY - 2 * pad;
+      if (innerW <= 0 || innerH <= 0) return;
+
+      const n = sids.length;
+      let cols = Math.max(1, Math.ceil(Math.sqrt(n)));
+      let rows = Math.ceil(n / cols);
+
+      function spacingOk() {
+        const dx = cols <= 1 ? innerW : innerW / (cols - 1);
+        const dy = rows <= 1 ? innerH : innerH / (rows - 1);
+        return dx >= minCenterDist * 0.92 && dy >= minCenterDist * 0.92;
+      }
+      let guard = 48;
+      while (!spacingOk() && guard-- > 0 && (cols > 1 || rows > 1)) {
+        if (cols >= rows && cols > 1) cols--;
+        else if (rows > 1) rows--;
+        else break;
+        rows = Math.max(1, Math.ceil(n / cols));
+      }
+
+      for (let i = 0; i < n; i++) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const nx = cols <= 1 ? 0.5 : col / (cols - 1);
+        const ny = rows <= 1 ? 0.5 : row / (rows - 1);
+        spots.set(sids[i], {
+          x_m: minX + pad + nx * innerW,
+          y_m: minY + pad + ny * innerH,
+        });
+      }
+    }
+
+    /**
+     * Arrival positions: line on wall opposite portal when possible; else interior grid.
+     * @param {{ sid: string, toRoom: number }[]} tracks
+     * @returns {Map<string, { x_m: number, y_m: number }>}
+     */
+    function computeArrivalSpots(tracks) {
+      const spots = new Map();
+      const byRoom = new Map();
+      for (const t of tracks) {
+        if (!byRoom.has(t.toRoom)) byRoom.set(t.toRoom, []);
+        byRoom.get(t.toRoom).push(t.sid);
+      }
+      const floor = layout.floors[0];
+
+      for (const [roomId, sids] of byRoom) {
+        sids.sort((a, b) => {
+          const na = parseInt(a, 10),
+            nb = parseInt(b, 10);
+          return Number.isFinite(na) && Number.isFinite(nb)
+            ? na - nb
+            : String(a).localeCompare(String(b));
+        });
+        const room = floor.rooms.find((r) => r.id === roomId);
+        if (!room || !room.boundary_m || !room.boundary_m.length) continue;
+        if (!placeArrivalLineAlongOppositeWall(room, sids, spots)) {
+          placeArrivalGridFallback(room, sids, spots);
+        }
+      }
+      return spots;
+    }
+
+    function getShowHeatmap() {
+      const el = document.getElementById("showHeatmap");
+      return !!(el && el.checked);
+    }
+
+    function getHeatmapCellSizeM() {
+      const el = document.getElementById("heatmapCell");
+      const v = parseFloat(el && el.value);
+      return Number.isFinite(v) && v > 0 ? v : 1.5;
+    }
+
+    function updateHeatmapCellLabel() {
+      const label = document.getElementById("heatmapCellLabel");
+      if (label) label.textContent = getHeatmapCellSizeM().toFixed(2);
+    }
+
+    function getClassroomBoundaries() {
+      const rooms = layout.floors[0].rooms;
+      const out = [];
+      for (const r of rooms) {
+        if (r.boundary_m && r.boundary_m.length >= 3) out.push(r.boundary_m);
+      }
+      return out;
+    }
+
+    function isInsideAnyClassroom(px, py, boundaries) {
+      for (let i = 0; i < boundaries.length; i++) {
+        if (pointInPolygon(px, py, boundaries[i])) return true;
+      }
+      return false;
+    }
+
+    function maxTransitionFrames(tracks) {
+      let m = 0;
+      for (let i = 0; i < tracks.length; i++) {
+        const n = tracks[i].samples && tracks[i].samples.length;
+        if (typeof n === "number" && n > m) m = n;
+      }
+      return m;
+    }
+
+    function heatmapAggregateCacheKey(tracks, arrivalSpots) {
+      const cell = getHeatmapCellSizeM();
+      const rooms = layout.floors[0].rooms;
+      let rf = String(rooms.length);
+      for (let i = 0; i < rooms.length; i++) rf += `:${rooms[i].id}`;
+      let h = `agg|${cell}|${rf}|${maxTransitionFrames(tracks)}`;
+      for (let i = 0; i < tracks.length; i++) {
+        const t = tracks[i];
+        h += `|${t.sid}:${t.samples.length}`;
+      }
+      for (let i = 0; i < tracks.length; i++) {
+        const t = tracks[i];
+        const sp = arrivalSpots.get(t.sid);
+        if (sp) h += `|${sp.x_m.toFixed(4)},${sp.y_m.toFixed(4)}`;
+      }
+      return h;
+    }
+
+    /**
+     * Sum Gaussian splats for all student positions over every frame of the transition.
+     * Omits positions inside classroom polygons (corridors / circulation only).
+     */
+    function buildAggregatedHeatmapField(tracks, arrivalSpots) {
+      const bw = layout.building.outerSize_m[0];
+      const bh = layout.building.outerSize_m[1];
+      const cell = getHeatmapCellSizeM();
+      const nx = Math.max(1, Math.ceil(bw / cell));
+      const ny = Math.max(1, Math.ceil(bh / cell));
+      const key = heatmapAggregateCacheKey(tracks, arrivalSpots);
+      if (
+        heatmapFieldCache.key === key &&
+        heatmapFieldCache.field &&
+        heatmapFieldCache.field.length === nx * ny &&
+        heatmapFieldCache.cell === cell
+      ) {
+        return heatmapFieldCache;
+      }
+
+      const boundaries = getClassroomBoundaries();
+      const maxFrames = maxTransitionFrames(tracks);
+      const sigma = 0.85 * cell;
+      const sigma2 = 2 * sigma * sigma;
+      const radius = 3.2 * sigma;
+
+      const field = new Float64Array(nx * ny);
+      for (let f = 0; f < maxFrames; f++) {
+        for (let ti = 0; ti < tracks.length; ti++) {
+          const p = getPositionForStudent(tracks[ti], f, arrivalSpots);
+          if (isInsideAnyClassroom(p.x_m, p.y_m, boundaries)) continue;
+          const i0 = Math.max(0, Math.floor((p.x_m - radius) / cell));
+          const i1 = Math.min(nx - 1, Math.floor((p.x_m + radius) / cell));
+          const j0 = Math.max(0, Math.floor((p.y_m - radius) / cell));
+          const j1 = Math.min(ny - 1, Math.floor((p.y_m + radius) / cell));
+          for (let iy = j0; iy <= j1; iy++) {
+            for (let ix = i0; ix <= i1; ix++) {
+              const cx = (ix + 0.5) * cell;
+              const cy = (iy + 0.5) * cell;
+              const dx = p.x_m - cx;
+              const dy = p.y_m - cy;
+              field[ix + iy * nx] += Math.exp(-(dx * dx + dy * dy) / sigma2);
+            }
+          }
+        }
+      }
+
+      let vmax = 0;
+      for (let i = 0; i < field.length; i++) if (field[i] > vmax) vmax = field[i];
+      if (vmax < 1e-12) vmax = 1;
+
+      heatmapFieldCache = {
+        key,
+        field,
+        nx,
+        ny,
+        cell,
+        vmax,
+      };
+      return heatmapFieldCache;
+    }
+
+    function invalidateHeatmapFieldCache() {
+      heatmapFieldCache.key = "";
+      heatmapFieldCache.field = null;
+    }
+
+    /**
+     * Gaussian kernel density on a grid; full-transition aggregate, circulation only.
+     */
+    function drawHeatmapLayer(tracks, arrivalSpots) {
+      const hg = document.getElementById("heatmap-layer");
+      if (!hg) return;
+      hg.innerHTML = "";
+      if (!getShowHeatmap() || !tracks.length) return;
+
+      const { field, nx, ny, cell, vmax } = buildAggregatedHeatmapField(tracks, arrivalSpots);
+
+      const NS = "http://www.w3.org/2000/svg";
+      const frag = document.createDocumentFragment();
+      for (let iy = 0; iy < ny; iy++) {
+        for (let ix = 0; ix < nx; ix++) {
+          const v = field[ix + iy * nx] / vmax;
+          if (v < 0.03) continue;
+          const t = Math.pow(v, 0.5);
+          const h = 228 - 228 * t;
+          const a = 0.14 + 0.52 * t;
+          const rect = document.createElementNS(NS, "rect");
+          rect.setAttribute("x", String(ix * cell));
+          rect.setAttribute("y", String(sy((iy + 1) * cell)));
+          rect.setAttribute("width", String(cell));
+          rect.setAttribute("height", String(cell));
+          rect.setAttribute("fill", `hsla(${h}, 78%, 52%, ${a})`);
+          rect.setAttribute("class", "heatmap-cell");
+          frag.appendChild(rect);
+        }
+      }
+      hg.appendChild(frag);
+    }
+
+    function getShowTrail() {
+      const el = document.getElementById("showTrail");
+      return el ? el.checked : false;
+    }
+
+    function getTrailFrameCount() {
+      const el = document.getElementById("trailFrames");
+      if (!el) return 5;
+      const n = parseInt(el.value, 10);
+      return Number.isFinite(n) ? Math.min(10, Math.max(1, n)) : 5;
+    }
+
+    function updateTrailFramesLabel() {
+      const label = document.getElementById("trailFramesLabel");
+      if (label) label.textContent = String(getTrailFrameCount());
+    }
+
+    function stopTransitionAnimation() {
+      if (animTimer !== null) {
+        clearInterval(animTimer);
+        animTimer = null;
+      }
+      trailHistory.clear();
+      lastAnimSnapshot = null;
+      invalidateHeatmapFieldCache();
+      const tl = document.getElementById("trail-layer");
+      if (tl) tl.innerHTML = "";
+      const sl = document.getElementById("student-layer");
+      if (sl) sl.innerHTML = "";
+      const hm = document.getElementById("heatmap-layer");
+      if (hm) hm.innerHTML = "";
+      const st = document.getElementById("animStatus");
+      if (st) st.textContent = "";
+    }
+
+    function getPositionForStudent(track, frameIndex, arrivalSpots) {
+      const { sid, samples } = track;
+      if (frameIndex >= samples.length - 1) {
+        const p = arrivalSpots.get(sid);
+        if (p) return { x_m: p.x_m, y_m: p.y_m };
+        const s = samples[samples.length - 1];
+        return { x_m: s.x_m, y_m: s.y_m };
+      }
+      const s = samples[frameIndex];
+      return { x_m: s.x_m, y_m: s.y_m };
+    }
+
+    function drawTrailSegments() {
+      const trailG = document.getElementById("trail-layer");
+      if (!trailG) return;
+      trailG.innerHTML = "";
+      if (!getShowTrail()) return;
+
+      const maxSegs = getTrailFrameCount();
+      if (maxSegs < 1) return;
+      const maxPoints = maxSegs + 1;
+      const NS = "http://www.w3.org/2000/svg";
+
+      for (const [sid, hist] of trailHistory) {
+        if (!hist || hist.length < 2) continue;
+        const use = hist.length > maxPoints ? hist.slice(-maxPoints) : hist;
+        const segCount = use.length - 1;
+        for (let i = 0; i < segCount; i++) {
+          const u0 = use[i];
+          const u1 = use[i + 1];
+          const t = (i + 1) / segCount;
+          const opacity = 0.06 + 0.9 * t;
+          const line = document.createElementNS(NS, "line");
+          line.setAttribute("x1", String(u0.x_m));
+          line.setAttribute("y1", String(sy(u0.y_m)));
+          line.setAttribute("x2", String(u1.x_m));
+          line.setAttribute("y2", String(sy(u1.y_m)));
+          line.setAttribute("class", "student-trail-seg");
+          line.setAttribute("stroke", "#ffffff");
+          line.setAttribute("stroke-width", String(TRAIL_STROKE_WIDTH_M));
+          line.setAttribute("stroke-opacity", String(opacity));
+          trailG.appendChild(line);
+        }
+      }
+    }
+
+    function drawStudentDots(tracks, frameIndex, arrivalSpots) {
+      const dotG = document.getElementById("student-layer");
+      if (!dotG) return;
+      dotG.innerHTML = "";
+      const NS = "http://www.w3.org/2000/svg";
+      for (const track of tracks) {
+        const { sid } = track;
+        const pos = getPositionForStudent(track, frameIndex, arrivalSpots);
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("cx", String(pos.x_m));
+        c.setAttribute("cy", String(sy(pos.y_m)));
+        c.setAttribute("r", String(STUDENT_RADIUS_M));
+        c.setAttribute("class", "student-dot");
+        c.setAttribute("data-sid", sid);
+        dotG.appendChild(c);
+      }
+    }
+
+    function drawStudentFrame(tracks, frameIndex, arrivalSpots) {
+      const maxSegs = getTrailFrameCount();
+      const maxPoints = maxSegs + 1;
+
+      for (const track of tracks) {
+        const { sid, samples } = track;
+        if (frameIndex >= samples.length - 1) {
+          trailHistory.delete(sid);
+        } else {
+          const pos = getPositionForStudent(track, frameIndex, arrivalSpots);
+          let hist = trailHistory.get(sid);
+          if (!hist) hist = [];
+          hist.push({ x_m: pos.x_m, y_m: pos.y_m });
+          if (hist.length > maxPoints) hist = hist.slice(-maxPoints);
+          trailHistory.set(sid, hist);
+        }
+      }
+
+      drawHeatmapLayer(tracks, arrivalSpots);
+      drawTrailSegments();
+      drawStudentDots(tracks, frameIndex, arrivalSpots);
+
+      lastAnimSnapshot = { tracks, frameIndex, arrivalSpots };
+    }
+
+    function trimTrailHistoryToSettings() {
+      const maxP = getTrailFrameCount() + 1;
+      for (const sid of trailHistory.keys()) {
+        const arr = trailHistory.get(sid);
+        if (arr && arr.length > maxP) trailHistory.set(sid, arr.slice(-maxP));
+      }
+    }
+
+    function redrawLastTrailView() {
+      if (!lastAnimSnapshot) return;
+      const { tracks, frameIndex, arrivalSpots } = lastAnimSnapshot;
+      drawHeatmapLayer(tracks, arrivalSpots);
+      drawTrailSegments();
+      drawStudentDots(tracks, frameIndex, arrivalSpots);
+    }
+
+    /**
+     * @returns {{ sid: string, samples: {t_s:number,x_m:number,y_m:number,z_m:number}[] }[]}
+     */
+    function studentTracksForLeg(legIndex) {
+      if (!transitionData || !transitionData.legs || !transitionData.roomPairPolylines) return [];
+      const leg = transitionData.legs.find((l) => l.legIndex === legIndex);
+      if (!leg || !leg.students) return [];
+      const polys = transitionData.roomPairPolylines;
+      const out = [];
+      for (const sid of Object.keys(leg.students)) {
+        const st = leg.students[sid];
+        if (st.error) continue;
+        const od = st.odKey;
+        const entry = polys[od];
+        if (!entry || entry.error || !entry.samples || !entry.samples.length) continue;
+        const toRoom = st.toRoom;
+        if (typeof toRoom !== "number") continue;
+        out.push({ sid, samples: entry.samples, toRoom });
+      }
+      return out;
+    }
+
+    function runTransitionAnimation(legIndex) {
+      stopTransitionAnimation();
+      const tracks = studentTracksForLeg(legIndex);
+      const statusEl = document.getElementById("animStatus");
+      if (!tracks.length) {
+        if (statusEl) {
+          statusEl.textContent = transitionData
+            ? "No student samples for this transition (check transitions JSON)."
+            : "Load transition data first.";
+        }
+        return;
+      }
+      const arrivalSpots = computeArrivalSpots(tracks);
+      let maxFrames = 0;
+      for (const t of tracks) maxFrames = Math.max(maxFrames, t.samples.length);
+      let frame = 0;
+      const ms = getPlaybackMs();
+      function step() {
+        if (frame >= maxFrames) {
+          if (animTimer !== null) {
+            clearInterval(animTimer);
+            animTimer = null;
+          }
+          if (statusEl) {
+            statusEl.textContent =
+              `Transition ${legIndex}→${legIndex + 1} complete (${maxFrames} frames). Playback ${getPlaybackSpeedMs().toFixed(2)} m/s (data ${getDataSpeedMs().toFixed(2)} m/s). Students in destination rooms.`;
+          }
+          return;
+        }
+        drawStudentFrame(tracks, frame, arrivalSpots);
+        const tSim = tracks[0].samples[Math.min(frame, tracks[0].samples.length - 1)].t_s;
+        if (statusEl) {
+          statusEl.textContent =
+            `Transition ${legIndex}→${legIndex + 1}: frame ${frame + 1}/${maxFrames} · sim t ≈ ${tSim} s · ${tracks.length} students · ${getPlaybackSpeedMs().toFixed(2)} m/s`;
+        }
+        frame++;
+      }
+      step();
+      animTimer = setInterval(step, ms);
+    }
+
+    function setTransitions(json) {
+      if (!json || !json.legs || !json.roomPairPolylines) {
+        transitionData = null;
+        return;
+      }
+      transitionData = json;
+      updateSpeedLabel();
+      const sel = document.getElementById("legSelect");
+      if (sel && sel.value) {
+        const li = parseInt(sel.value, 10);
+        if (li >= 1 && li <= 7) runTransitionAnimation(li);
+      }
+    }
+
+    async function tryFetchTransitions() {
+      const urls = ["data/transition_positions.json", "transition_positions.json"];
+      for (const u of urls) {
+        try {
+          const res = await fetch(u, { cache: "no-store" });
+          if (res.ok) {
+            setTransitions(await res.json());
+            return;
+          }
+        } catch (_) { /* file:// */ }
+      }
+    }
+
+    function setMesh(json) {
+      meshData = json;
+      if (!json || !json.vertices) {
+        render();
+        return;
+      }
+      render();
+    }
+
+    async function tryFetchMesh() {
+      const urls = ["data/walkable_mesh_L1.json", "walkable_mesh_L1.json"];
+      for (const u of urls) {
+        try {
+          const res = await fetch(u, { cache: "no-store" });
+          if (res.ok) {
+            setMesh(await res.json());
+            return;
+          }
+        } catch (_) { /* file:// or missing file */ }
+      }
+      meshData = null;
+      render();
+    }
+
+    (function setupSideNav() {
+      const appShell = document.getElementById("appShell");
+      const btn = document.getElementById("sideNavToggle");
+      if (!appShell || !btn) return;
+      btn.addEventListener("click", () => {
+        const collapsed = appShell.classList.toggle("nav-collapsed");
+        btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        btn.title = collapsed ? "Expand menu" : "Collapse menu";
+      });
+    })();
+
+    document.getElementById("showEdges").addEventListener("change", () => {
+      const p = document.getElementById("mesh-edges-path");
+      if (p) p.style.display = document.getElementById("showEdges").checked ? "" : "none";
+    });
+
+    document.getElementById("legSelect").addEventListener("change", (ev) => {
+      const v = ev.target.value;
+      if (!v) {
+        stopTransitionAnimation();
+        return;
+      }
+      const legIndex = parseInt(v, 10);
+      if (legIndex >= 1 && legIndex <= 7) runTransitionAnimation(legIndex);
+    });
+
+    document.getElementById("speedSlider").addEventListener("input", () => {
+      updateSpeedLabel();
+      const sel = document.getElementById("legSelect");
+      if (sel && sel.value) {
+        const legIndex = parseInt(sel.value, 10);
+        if (legIndex >= 1 && legIndex <= 7) runTransitionAnimation(legIndex);
+      }
+    });
+
+    document.getElementById("showTrail").addEventListener("change", () => {
+      redrawLastTrailView();
+    });
+
+    document.getElementById("trailFrames").addEventListener("input", () => {
+      updateTrailFramesLabel();
+      trimTrailHistoryToSettings();
+      redrawLastTrailView();
+    });
+
+    const heatEl = document.getElementById("showHeatmap");
+    if (heatEl) heatEl.addEventListener("change", () => redrawLastTrailView());
+    const heatCellEl = document.getElementById("heatmapCell");
+    if (heatCellEl) {
+      heatCellEl.addEventListener("input", () => {
+        updateHeatmapCellLabel();
+        redrawLastTrailView();
+      });
+    }
+
+    document.getElementById("transitionFile").addEventListener("change", (ev) => {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          setTransitions(JSON.parse(reader.result));
+        } catch (err) {
+          console.warn("Invalid transitions JSON:", err.message);
+        }
+      };
+      reader.readAsText(f, "UTF-8");
+    });
+
+    async function init() {
+      try {
+        const res = await fetch("ExampleSchoolLayout.json", { cache: "no-store" });
+        if (res.ok) layout = await res.json();
+      } catch (_) {
+        layout = LAYOUT_EMBEDDED;
+      }
+      invalidateHeatmapFieldCache();
+      render();
+      updateSpeedLabel();
+      updateTrailFramesLabel();
+      updateHeatmapCellLabel();
+      await Promise.all([tryFetchMesh(), tryFetchTransitions()]);
+    }
+
+    init();
+  </script>
+</body>
+</html>

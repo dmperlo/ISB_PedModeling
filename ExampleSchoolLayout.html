@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Example Courtyard School — Floor plan</title>
+  <style>
+    :root {
+      --bg: #1a1d23;
+      --panel: #252a33;
+      --text: #e8eaed;
+      --muted: #9aa0a6;
+      --outer: #3d4554;
+      --courtyard: #2d4a3e;
+      --room-ext: #3a5a7a;
+      --room-int: #5a4a78;
+      --portal: #f4b942;
+      --corridor: #2a323d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.25rem;
+    }
+    header {
+      max-width: 920px;
+      width: 100%;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      margin: 0 0 0.35rem 0;
+    }
+    p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem 1.25rem;
+      margin-top: 0.85rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .figure-wrap {
+      background: var(--panel);
+      border-radius: 12px;
+      padding: 1rem;
+      max-width: min(96vw, 920px);
+      width: 100%;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      background: var(--corridor);
+    }
+    .room-label {
+      font-size: 1.05px;
+      font-weight: 600;
+      fill: #fff;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      pointer-events: none;
+      text-shadow: 0 0 2px rgba(0,0,0,0.7);
+    }
+    .sub-label {
+      font-size: 2px;
+      font-weight: 400;
+      fill: rgba(255,255,255,0.85);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="title">Example Courtyard School</h1>
+    <p id="subtitle">60 m × 56 m footprint with central courtyard: 9 exterior classrooms (blue) and 6 courtyard-ring classrooms (violet), sized in the same general range as the courtyard-facing modules. A uniform 4 m circulation band separates the two rings. Orange dots are portals on the corridor side. Units: meters (XY).</p>
+    <div class="legend" id="legend"></div>
+  </header>
+  <div class="figure-wrap">
+    <svg id="plan" viewBox="-2 -2 64 60" preserveAspectRatio="xMidYMid meet" aria-label="School floor plan">
+      <defs>
+        <pattern id="grid" width="5" height="5" patternUnits="userSpaceOnUse">
+          <path d="M 5 0 L 0 0 0 5" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="0.08"/>
+        </pattern>
+      </defs>
+      <rect id="plan-bg" x="-2" y="-2" width="68" height="64" fill="url(#grid)" />
+      <g id="layers"></g>
+    </svg>
+  </div>
+
+  <script>
+    const LAYOUT_EMBEDDED = {"schemaVersion":"1.0","building":{"name":"Example Courtyard School","outerSize_m":[60,56]},"floors":[{"id":"L1","elevation_m":0,"rooms":[{"id":1,"placement":"exterior","boundary_m":[[0,0],[20,0],[20,6],[0,6],[0,0]],"portal_m":[13,6]},{"id":2,"placement":"exterior","boundary_m":[[20,0],[40,0],[40,6],[20,6],[20,0]],"portal_m":[30,6]},{"id":3,"placement":"exterior","boundary_m":[[40,0],[60,0],[60,6],[40,6],[40,0]],"portal_m":[47,6]},{"id":4,"placement":"exterior","boundary_m":[[54,6],[60,6],[60,28],[54,28],[54,6]],"portal_m":[54,17]},{"id":5,"placement":"exterior","boundary_m":[[54,28],[60,28],[60,50],[54,50],[54,28]],"portal_m":[54,39]},{"id":6,"placement":"exterior","boundary_m":[[0,50],[20,50],[20,56],[0,56],[0,50]],"portal_m":[13,50]},{"id":7,"placement":"exterior","boundary_m":[[40,50],[60,50],[60,56],[40,56],[40,50]],"portal_m":[47,50]},{"id":8,"placement":"exterior","boundary_m":[[0,6],[6,6],[6,28],[0,28],[0,6]],"portal_m":[6,17]},{"id":9,"placement":"exterior","boundary_m":[[0,28],[6,28],[6,50],[0,50],[0,28]],"portal_m":[6,39]},{"id":10,"placement":"interior_courtyard","boundary_m":[[20,10],[30,10],[30,18],[20,18],[20,10]],"portal_m":[25,10]},{"id":11,"placement":"interior_courtyard","boundary_m":[[30,10],[40,10],[40,18],[30,18],[30,10]],"portal_m":[35,10]},{"id":12,"placement":"interior_courtyard","boundary_m":[[40,18],[48,18],[48,38],[40,38],[40,18]],"portal_m":[48,28]},{"id":13,"placement":"interior_courtyard","boundary_m":[[20,38],[30,38],[30,46],[20,46],[20,38]],"portal_m":[25,46]},{"id":14,"placement":"interior_courtyard","boundary_m":[[30,38],[40,38],[40,46],[30,46],[30,38]],"portal_m":[35,46]},{"id":15,"placement":"interior_courtyard","boundary_m":[[12,18],[20,18],[20,38],[12,38],[12,18]],"portal_m":[12,28]}],"circulation":{"outerBoundary_m":[[0,0],[60,0],[60,56],[0,56],[0,0]],"courtyardBoundary_m":[[20,18],[40,18],[40,38],[20,38],[20,18]]}}]};
+    let layout = LAYOUT_EMBEDDED;
+    let planHeight = 56;
+
+    function toSvgY(y) {
+      return planHeight - y;
+    }
+
+    function pathFromBoundary(b) {
+      if (!b.length) return "";
+      const d = b.map((pt, i) => {
+        const x = pt[0];
+        const y = toSvgY(pt[1]);
+        return (i === 0 ? "M " : " L ") + x + " " + y;
+      });
+      return d.join("") + " Z";
+    }
+
+    function centroid(b) {
+      let sx = 0, sy = 0;
+      const n = b.length - 1;
+      for (let i = 0; i < n; i++) {
+        sx += b[i][0];
+        sy += b[i][1];
+      }
+      return [sx / n, sy / n];
+    }
+
+    function render() {
+      const bw = layout.building.outerSize_m[0];
+      const bh = layout.building.outerSize_m[1];
+      planHeight = bh;
+      const svg = document.getElementById("plan");
+      const pad = 4;
+      svg.setAttribute("viewBox", `${-2} ${-2} ${bw + pad} ${bh + pad}`);
+      const bg = document.getElementById("plan-bg");
+      if (bg) {
+        bg.setAttribute("width", bw + pad);
+        bg.setAttribute("height", bh + pad);
+      }
+
+      const floor = layout.floors[0];
+      const circ = floor.circulation;
+      const g = document.getElementById("layers");
+      g.innerHTML = "";
+
+      const outer = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      outer.setAttribute("d", pathFromBoundary(circ.outerBoundary_m));
+      outer.setAttribute("fill", "#2a323d");
+      outer.setAttribute("stroke", "#6b7689");
+      outer.setAttribute("stroke-width", "0.35");
+      g.appendChild(outer);
+
+      const court = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      court.setAttribute("d", pathFromBoundary(circ.courtyardBoundary_m));
+      court.setAttribute("fill", "#2d4a3e");
+      court.setAttribute("stroke", "#5a8f78");
+      court.setAttribute("stroke-width", "0.25");
+      g.appendChild(court);
+
+      const extFill = "#3a5a7a";
+      const intFill = "#5a4a78";
+
+      for (const room of floor.rooms) {
+        const poly = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        poly.setAttribute("d", pathFromBoundary(room.boundary_m));
+        poly.setAttribute("fill", room.placement === "exterior" ? extFill : intFill);
+        poly.setAttribute("stroke", "rgba(255,255,255,0.35)");
+        poly.setAttribute("stroke-width", "0.2");
+        g.appendChild(poly);
+
+        const c = centroid(room.boundary_m);
+        const tx = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        tx.setAttribute("x", c[0]);
+        tx.setAttribute("y", toSvgY(c[1]));
+        tx.setAttribute("class", "room-label");
+        tx.textContent = "Classroom " + (100 + room.id);
+        g.appendChild(tx);
+
+        const [px, py] = room.portal_m;
+        const portal = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        portal.setAttribute("cx", px);
+        portal.setAttribute("cy", toSvgY(py));
+        portal.setAttribute("r", "0.9");
+        portal.setAttribute("fill", "#f4b942");
+        portal.setAttribute("stroke", "#1a1308");
+        portal.setAttribute("stroke-width", "0.15");
+        g.appendChild(portal);
+      }
+
+      document.getElementById("title").textContent = layout.building.name + " — L1";
+      document.getElementById("legend").innerHTML = [
+        ["#3a5a7a", "Exterior classroom (1–9)"],
+        ["#5a4a78", "Courtyard ring (10–15)"],
+        ["#2d4a3e", "Courtyard (open)"],
+        ["#f4b942", "Portal to corridor"]
+      ].map(([color, label]) =>
+        `<span><span class="swatch" style="background:${color}"></span>${label}</span>`
+      ).join("");
+    }
+
+    async function init() {
+      try {
+        const res = await fetch("ExampleSchoolLayout.json", { cache: "no-store" });
+        if (res.ok) layout = await res.json();
+      } catch (_) {
+        layout = LAYOUT_EMBEDDED;
+      }
+      render();
+    }
+
+    init();
+  </script>
+</body>
+</html>
