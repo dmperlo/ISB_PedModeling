@@ -274,7 +274,6 @@
             </select>
           </label>
           <label class="slider-row">Playback speed (m/s) <input type="range" id="speedSlider" min="0.1" max="10" step="0.05" value="5" title="Viewer playback speed; travel time scales inversely" /> <span id="speedLabel">5.00 m/s</span></label>
-          <label>Load transitions JSON <input type="file" id="transitionFile" accept=".json,application/json" /></label>
         </div>
         <h2>Circulation Grid</h2>
         <div class="controls">
@@ -1474,20 +1473,6 @@
         redrawLastTrailView();
       });
     }
-
-    document.getElementById("transitionFile").addEventListener("change", (ev) => {
-      const f = ev.target.files && ev.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          setTransitions(JSON.parse(reader.result));
-        } catch (err) {
-          console.warn("Invalid transitions JSON:", err.message);
-        }
-      };
-      reader.readAsText(f, "UTF-8");
-    });
 
     async function init() {
       try {
